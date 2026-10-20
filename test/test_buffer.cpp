@@ -879,6 +879,18 @@ void test_enter_commit() {
     check_eq(s.committed, "你hello", "enter commits 你hello");
     check_eq(s.preedit(), "", "preedit cleared after commit");
 
+    Sim literal;
+    literal.type("test");
+    KeyResult committed = literal.press(FcitxKey_Return);
+    check(committed.handled && committed.hasCommit,
+          "Enter handles a non-empty literal-English pre-edit");
+    check_eq(committed.commitText, "test", "literal English commits once");
+    KeyResult secondEnter = literal.press(FcitxKey_Return);
+    check(!secondEnter.handled && !secondEnter.hasCommit,
+          "a second Enter with no pre-edit is left to the application");
+    check_eq(literal.committed, "test",
+             "repeated Enter does not duplicate the committed text");
+
     Sim e;
     e.key(FcitxKey_Return); // nothing pending
     check_eq(e.committed, "", "empty enter commits nothing");
@@ -912,6 +924,26 @@ void test_forced_english_toggle() {
     kp.type("su3");
     check_eq(kp.preedit(), "su3",
              "typing after Ctrl+keypad Space remains literal");
+}
+
+void test_forced_english_toggle_action() {
+    Sim s;
+    s.type("su3");
+    KeyResult r = s.b.toggleForcedEnglish();
+    check(r.handled && r.updateUI && r.notifyMode,
+          "the configurable toggle action reports the new mode");
+    check(!r.hasCommit, "changing mode does not commit the current pre-edit");
+    check(s.b.isForcedEnglish(), "the toggle action enables pure English");
+    check_eq(s.preedit(), "你", "the toggle action preserves existing text");
+
+    s.type("su3");
+    check_eq(s.preedit(), "你su3",
+             "the configurable toggle action makes later keys literal");
+    r = s.b.toggleForcedEnglish();
+    check(!s.b.isForcedEnglish(), "the toggle action returns to mixed input");
+    s.type("cl3");
+    check_eq(s.preedit(), "你su3好",
+             "mixed conversion resumes after leaving pure-English mode");
 }
 
 void test_forced_english_persists_across_reset() {
@@ -3154,6 +3186,7 @@ int main() {
     test_keypad_navigation();
     test_enter_commit();
     test_forced_english_toggle();
+    test_forced_english_toggle_action();
     test_forced_english_persists_across_reset();
     test_forced_english_caret_editing();
     test_backspace();

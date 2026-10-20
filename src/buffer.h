@@ -60,11 +60,14 @@ struct KeyResult {
 // works on ANY character in the string regardless of surrounding English: Down
 // enters a selection mode whose cursor moves over the whole pre-edit.
 //
-// Ctrl+Space additionally toggles a forced pure-English mode (no 注音) that
-// persists until toggled again; text is still held in the pre-edit until Enter.
+// A forced pure-English mode (no 注音) is available as an optional layer over
+// mixed input; text is still held in the pre-edit until Enter.
 class Buffer {
 public:
     KeyResult handleKey(const fcitx::Key &key);
+    // Toggle forced pure-English mode while keeping any existing pre-edit.
+    // The engine also uses this for its configurable, conflict-free shortcut.
+    KeyResult toggleForcedEnglish();
     // Clear composition/candidates/caret state. User mode toggles such as
     // forced English persist until the user toggles them explicitly.
     void reset();
@@ -167,8 +170,7 @@ public:
         zhuyin_.setLearningAllowed(learningAllowed_);
     }
 
-    // Forced pure-English mode (toggled by Ctrl+Space); lets the engine show the
-    // current 中/英 mode hint.
+    // Forced pure-English mode; lets the engine show the current 中/英 mode hint.
     bool isForcedEnglish() const { return forcedEnglish_; }
     bool isFullWidthPunct() const { return fullWidthPunct_; }
     // False when the 注音 engine failed to load; the engine degrades to

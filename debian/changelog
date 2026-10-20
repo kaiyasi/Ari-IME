@@ -1,3 +1,13 @@
+fcitx5-ari-ime (2.8.1) unstable; urgency=medium
+
+  * Add a configurable forced-English mode toggle, defaulting to Right Shift,
+    so pure English remains accessible with Fcitx5's global Ctrl+Space trigger.
+  * Clear the live pre-edit before committing text to prevent duplicate display
+    in clients that retain stale composition text during commit.
+  * Add regression coverage for the configurable mode action and repeated Enter.
+
+ -- Kaiyasi <zengcode0315@gmail.com>  Tue, 20 Oct 2026 22:48:47 +0800
+
 fcitx5-ari-ime (2.8.0) unstable; urgency=medium
 
   * Add the VChewing/XiaoMai Bopomofo dictionary converter and support portable

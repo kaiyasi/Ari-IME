@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+## 2.8.1 - 2026-10-20
+
+- Restore a configurable pure-English mode toggle, defaulting to Right Shift,
+  so it remains reachable with Fcitx5's usual Ctrl+Space global trigger.
+- Clear the client pre-edit before committing text to prevent some applications
+  from briefly displaying an English commit twice after Enter.
+- Wait for Fcitx5 to map the local module before the development installer
+  verifies the installation.
+
 ## 2.8.0 - 2026-10-20
 
 - Add a Traditional Chinese quick-start guide, a local WebAssembly demo, and an

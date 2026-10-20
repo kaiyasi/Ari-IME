@@ -133,6 +133,14 @@ FCITX_CONFIGURATION(
         {fcitx::Key("Control+Alt+R")}, fcitx::KeyListConstrain(), {},
         ari_ime::TooltipAnnotation<>(
             _("Re-open selected short Chinese text for candidate correction. The default is Control+Alt+R; clear it to avoid reserving a shortcut."))};
+    ari_ime::KeyListTooltipOption forcedEnglishToggle{
+        this, "ForcedEnglishToggle", _("Forced English mode toggle"),
+        {fcitx::Key("Shift_R")},
+        fcitx::KeyListConstrain(fcitx::KeyConstrainFlags{
+            fcitx::KeyConstrainFlag::AllowModifierOnly,
+            fcitx::KeyConstrainFlag::AllowModifierLess}), {},
+        ari_ime::TooltipAnnotation<>(
+            _("Toggle pure-English mode. The default Right Shift can be changed here."))};
     ari_ime::TooltipOption<bool> autoLearn{
         this, "AutoLearn", _("Learn accepted choices locally"), true, {}, {},
         ari_ime::TooltipAnnotation<>(

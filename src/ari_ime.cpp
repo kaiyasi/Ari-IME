@@ -325,7 +325,15 @@ bool AriImeEngine::beginReconversion(fcitx::InputContext *ic,
 
 void AriImeEngine::applyResult(fcitx::InputContext *ic, Buffer &buffer,
                                 const KeyResult &result) {
-    if (result.hasCommit && !result.commitText.empty()) {
+    const bool shouldCommit = result.hasCommit && !result.commitText.empty();
+    // Clear a live client pre-edit before committing its final text. Fcitx
+    // delivers these as separate frontend events; sending the empty pre-edit
+    // first avoids clients that briefly retain and then commit the old pre-edit
+    // from displaying the same text twice.
+    if (shouldCommit && result.updateUI) {
+        updateUI(ic, buffer);
+    }
+    if (shouldCommit) {
         ic->commitString(result.commitText);
     }
     if (result.notifyMode) {
@@ -336,7 +344,7 @@ void AriImeEngine::applyResult(fcitx::InputContext *ic, Buffer &buffer,
     if (!result.notification.empty()) {
         showAriImeInformation(instance_, ic, result.notification);
     }
-    if (result.updateUI) {
+    if (result.updateUI && !shouldCommit) {
         updateUI(ic, buffer);
     }
 }
@@ -411,6 +419,18 @@ void AriImeEngine::keyEvent(const fcitx::InputMethodEntry &,
     // buffer. If the clipboard is empty/unavailable, let the application handle
     // the shortcut normally.
     const fcitx::Key &k = keyEvent.key();
+
+    // Fcitx's common global Ctrl+Space trigger is handled before this engine.
+    // Use a configurable default that reaches Ari directly, while Buffer keeps
+    // Ctrl+Space as a compatibility shortcut for profiles that reassign the
+    // global trigger.
+    if (!config_.forcedEnglishToggle->empty() &&
+        k.normalize().checkKeyList(*config_.forcedEnglishToggle)) {
+        KeyResult result = state->buffer.toggleForcedEnglish();
+        applyResult(ic, state->buffer, result);
+        keyEvent.filterAndAccept();
+        return;
+    }
 
     // Reopen a selected, short Chinese range for ordinary Ari candidate
     // editing. If the client does not expose a safe surrounding selection, the

@@ -83,11 +83,18 @@ if [[ "$current_im" != ari-ime ]]; then
     exit 1
 fi
 
-fcitx_pid="$(pgrep -xo fcitx5 || true)"
+fcitx_pid="$(pgrep -nx fcitx5 || true)"
 if [[ -z "$fcitx_pid" || ! -r "/proc/$fcitx_pid/maps" ]]; then
     printf 'Cannot inspect the running Fcitx5 module path\n' >&2
     exit 1
 fi
+for _ in {1..50}; do
+    if [[ -r "/proc/$fcitx_pid/maps" ]] &&
+       grep -Fq -- "$local_addon_dir/ari-ime.so" "/proc/$fcitx_pid/maps"; then
+        break
+    fi
+    sleep 0.1
+done
 if ! grep -Fq -- "$local_addon_dir/ari-ime.so" "/proc/$fcitx_pid/maps"; then
     printf 'Fcitx5 did not load the local module: %s/ari-ime.so\n' "$local_addon_dir" >&2
     printf 'Check that the selected input method is Ari IME and retry\n' >&2

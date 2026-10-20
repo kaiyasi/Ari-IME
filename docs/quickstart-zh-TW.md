@@ -47,7 +47,7 @@ ari-ime-enable --make-default
 | `←`、`→`、`Home`、`End` | 在尚未送出的文字中移動游標，修正前面輸入的字詞 |
 | `Enter` | 送出整段組字文字 |
 | `Esc` | 關閉候選，或清除組字文字 |
-| `Ctrl+Space` | 切換強制英文模式 |
+| `右 Shift` | 切換強制英文模式（可在 Ari IME 設定中更改） |
 | `Ctrl+Alt+R` | 在支援周邊文字的程式中，重新選取短中文字串並修正候選 |
 | `Shift+Delete` | 忘記目前反白的個人候選 |
 

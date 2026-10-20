@@ -86,8 +86,9 @@ phrasing and per-user learning.
   flips the setting live and persists it.
   Other `Alt` punctuation remains available to applications instead of being
   captured.
-- **Forced English mode** — `Ctrl+Space` toggles it; a transient 中/英 hint pops
-  up, and the mode persists until toggled again.
+- **Forced English mode** — `Right Shift` toggles it by default; a transient
+  中/英 hint pops up, and the mode persists until toggled again. Change the
+  shortcut in Ari IME's settings if it conflicts with an application.
 - **Optional traditional Space selection** — enable the native
   `SpaceCandidateMode` setting if you prefer Space to open candidates after a
   complete Chinese conversion. It is off by default, so Ari keeps its mixed
@@ -154,7 +155,7 @@ Emscripten build inputs, browser demo and native/API smoke tests.
 | Enter | commit the whole pre-edit to the application |
 | Ctrl+V / Shift+Insert | paste clipboard text at the current pre-edit caret, with control/newline-like separators folded into visible spaces and zero-width artifacts removed |
 | Ctrl+Z | restore the most recent candidate choice while it is still the latest edit |
-| Ctrl+Space | toggle forced English mode |
+| Right Shift | toggle forced English mode (configurable) |
 
 Numeric-keypad navigation keys are treated like their main-keyboard equivalents
 when NumLock is off. Numeric-keypad digits remain literal digits when NumLock is

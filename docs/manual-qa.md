@@ -101,7 +101,8 @@ and record any application-specific behavior before publishing it.
 | Tone-one result decision | On the default layout, type `a` then Space, `b` then Space, `u` then Space, and an out-of-order body such as `ia` then Space in fresh preedits | `a ` and `b ` stay literal; `u` + Space and valid Han-producing bodies such as `ia` become Chinese, based on actual conversion output rather than a key or word list |
 | URL/version literal | Type `https://ari-ime.test/v1.1.0`, press Enter | Version digits and dots stay literal |
 | Acronym + Chinese | Type `HTTPsu3`, press Enter | Preedit and commit are `HTTP你` |
-| Forced English | Press Ctrl+Space, type `su3`, press Enter | Mode hint shows English; commit is `su3`; mode remains English |
+| Forced English | Press the configured toggle (default Right Shift), type `su3`, press Enter | Mode hint shows English; commit is `su3`; mode remains English |
+| Literal-English commit | Type `test`, press Enter once, then press Enter again | The application receives `test` once; the second Enter reaches the application without duplicating the text |
 
 ## Candidate Window
 

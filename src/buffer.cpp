@@ -1037,20 +1037,28 @@ int Buffer::caretChar() const {
 // ---------------------------------------------------------------------------
 
 KeyResult Buffer::handleKey(const fcitx::Key &key) {
-    // Ctrl+Space toggles forced pure-English mode (no 注音 interpretation). Like
-    // every other transition it folds the live tail into cells_ but never
-    // commits; the pre-edit is still only flushed on Enter.
-    if (normalizeKeySym(key.sym()) == FcitxKey_space &&
-        key.states().test(fcitx::KeyState::Ctrl)) {
-        if (selecting_) {
-            exitSelection();
-        }
-        freezeAll();
-        forcedEnglish_ = !forcedEnglish_;
-        return {true, false, {}, true, /*notifyMode=*/true};
+    // Retain Ctrl+Space as a compatibility shortcut for installations where
+    // Fcitx's global trigger has been reassigned. Most default Fcitx profiles
+    // consume it before it reaches an input method, so the engine also provides
+    // a configurable shortcut that does not collide with that global binding.
+    const auto sym = normalizeKeySym(key.sym());
+    if (sym == FcitxKey_space && key.states().test(fcitx::KeyState::Ctrl) &&
+        !key.states().testAny(fcitx::KeyStates{
+            fcitx::KeyState::Shift, fcitx::KeyState::Alt,
+            fcitx::KeyState::Super})) {
+        return toggleForcedEnglish();
     }
 
     return handleAuto(key);
+}
+
+KeyResult Buffer::toggleForcedEnglish() {
+    if (selecting_) {
+        exitSelection();
+    }
+    freezeAll();
+    forcedEnglish_ = !forcedEnglish_;
+    return {true, false, {}, true, /*notifyMode=*/true};
 }
 
 KeyResult Buffer::handleAuto(const fcitx::Key &key) {
