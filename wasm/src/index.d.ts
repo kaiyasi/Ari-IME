@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Noncommercial-1.0
+// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
 
 export type KeyboardLayout =
   | "Default"

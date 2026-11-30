@@ -82,7 +82,7 @@ or a server of its choice.
 
 ## License
 
-Current first-party source is under the [KYL Noncommercial License 1.0](LICENSE).
+Current first-party source is under the [KYL Open License 1.0](LICENSE).
 Commercial use requires separate written permission. The checked-in `dist/`
 artifacts predate this change and retain their earlier licenses; their Ari
 portions remain GPL-3.0-or-later (see `licenses/GPL-3.0.txt`).

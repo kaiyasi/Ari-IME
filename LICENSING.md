@@ -1,13 +1,11 @@
 # Licensing
 
 From this revision onward, Kaiyasi's first-party Ari IME source code is licensed
-under the **KYL Noncommercial License, version 1.0**, in [LICENSE](LICENSE).
+under the **KYL Open License, version 1.0**, in [LICENSE](LICENSE).
 This notice expressly applies that license to the project's first-party source
 files, except for third-party material and previously built artifacts below.
 
-Noncommercial use is permitted. Commercial use, including internal use by a
-for-profit entity, paid client work, and monetized services, requires a separate
-written agreement. Contact zengeric0315@gmail.com for rights controlled by Kaiyasi.
+Commercial and noncommercial use are permitted.
 Distributed modifications of covered files must retain this license and include
 the corresponding source as described in the license.
 
@@ -32,4 +30,4 @@ The prior GPL text is retained in `licenses/legacy/GPL-3.0.txt` and in
 Future binary distributions must identify their source revision and preserve all
 applicable third-party licenses and source/relinking rights.
 
-This is a custom source-available license, not an OSI-approved open source license.
+This is a custom license and has not been approved by OSI.

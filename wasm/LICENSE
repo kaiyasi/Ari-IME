@@ -1,4 +1,4 @@
-KYL Noncommercial License
+KYL Open License
 Version 1.0
 
 Copyright (c) 2026 Kaiyasi
@@ -14,28 +14,18 @@ build scripts. "Executable" means any non-Source form. "Contributor" means a
 copyright holder who makes a contribution available under this License.
 "You" means any person or legal entity exercising rights under this License.
 
-"Commercial Use" means use, modification, distribution, or operation of Covered
-Software (a) in exchange for payment or commercial advantage; (b) as part of a
-paid, advertising-supported, or otherwise monetized product or service; (c) in
-the operations of a for-profit legal entity, including internal use; or (d) in
-paid work performed for another party. Personal unpaid learning or evaluation
-outside a for-profit entity's operations is not Commercial Use. An unconditional
-donation with no access, service, or other benefit in return does not by itself
-make an otherwise noncommercial activity Commercial Use. Nonprofit or educational
-status does not exempt an activity that otherwise meets this definition.
-
 2. Copyright and Patent Grants
 
 Each Contributor grants You a worldwide, royalty-free, non-exclusive copyright
-license to use, reproduce, modify, distribute, and make available their
-contribution, including as part of a larger work, solely for purposes other than
-Commercial Use. These grants last for the applicable term of protection and are
+license to use, reproduce, modify, distribute, make available, and sell their
+contribution, including as part of a larger work, for any purpose, including
+commercial use. These grants last for the applicable term of protection and are
 irrevocable except as expressly provided in Section 6.
 
 Each Contributor also grants You a worldwide, royalty-free, non-exclusive patent
 license to make, have made, use, offer for sale, sell, and import their contribution
 alone or in combination with the Covered Software to which it was contributed,
-solely for purposes other than Commercial Use, under patent claims they control that are necessarily infringed by that contribution
+under patent claims they control that are necessarily infringed by that contribution
 or that combination. No patent rights are granted for infringement caused only by
 Your subsequent modifications or other combinations.
 
@@ -65,14 +55,7 @@ distributing copies, do not by themselves require Source disclosure.
 
 Recipients receive their rights directly from each Contributor without signing
 an additional agreement. Rights do not depend on inclusion in a particular product,
-distribution, technology, or interface. These rights remain subject to the Commercial Use restriction in Section 2.
-
-Commercial Use requires a separate written agreement from all copyright holders
-whose permission is needed, or their authorized licensing representative. Neither
-publication of Source nor payment for an unrelated service grants that permission.
-A separate agreement changes obligations only for the rights and parties it covers.
-For Kaiyasi-owned contributions, contact zengeric0315@gmail.com. This contact is
-not represented as having authority over other Contributors' rights.
+distribution, technology, or interface. No person, group, or field of use is excluded.
 
 4. Other Rights and Contributions
 
@@ -121,5 +104,5 @@ verbatim. Changed license texts must use a different name.
 Suggested file notice (replace the year and copyright holder as appropriate):
 
     Copyright (c) 2026 Kaiyasi
-    Licensed under the KYL Noncommercial License, version 1.0.
+    Licensed under the KYL Open License, version 1.0.
     See LICENSE for the full terms.

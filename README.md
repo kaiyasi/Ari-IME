@@ -672,4 +672,4 @@ export ARI_IME_USER_DATA_DIR=/tmp/ari-ime-dev-userdata
 
 ## License
 
-KYL Noncommercial License 1.0. Noncommercial use is permitted; commercial use, including internal use by a for-profit entity, requires a separate written agreement. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
+KYL Open License 1.0. Commercial and noncommercial use are permitted. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).

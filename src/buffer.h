@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Noncommercial-1.0
+// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
 // Copyright (C) 2026 Kaiyasi
 #ifndef ARI_IME_BUFFER_H
 #define ARI_IME_BUFFER_H
