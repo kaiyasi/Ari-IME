@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
+// SPDX-License-Identifier: GPL-3.0-only
 #ifndef ARI_IME_WASM_API_H
 #define ARI_IME_WASM_API_H
 

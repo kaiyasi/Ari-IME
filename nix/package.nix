@@ -64,13 +64,7 @@ stdenv.mkDerivation {
     '';
     homepage = "https://github.com/kaiyasi/Ari-IME";
     changelog = "https://github.com/kaiyasi/Ari-IME/blob/main/CHANGELOG.md";
-    license = {
-      shortName = "KYL-Open-1.0";
-      fullName = "KYL Open License 1.0";
-      url = "https://github.com/kaiyasi/Ari-IME/blob/main/LICENSE";
-      free = true;
-      redistributable = true;
-    };
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
   };
 }

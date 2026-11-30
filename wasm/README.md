@@ -82,8 +82,6 @@ or a server of its choice.
 
 ## License
 
-Current first-party source is under the [KYL Open License 1.0](LICENSE).
-Commercial use requires separate written permission. The checked-in `dist/`
-artifacts predate this change and retain their earlier licenses; their Ari
-portions remain GPL-3.0-or-later (see `licenses/GPL-3.0.txt`).
-See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency notices.
+Current first-party source is under [GPL-3.0-only](LICENSE). The checked-in
+`dist/` artifacts retain their earlier licenses; their Ari portions remain
+GPL-3.0-or-later. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

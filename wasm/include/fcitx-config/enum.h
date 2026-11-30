@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
+// SPDX-License-Identifier: GPL-3.0-only
 #ifndef ARI_WASM_FCITX_CONFIG_ENUM_H
 #define ARI_WASM_FCITX_CONFIG_ENUM_H
 

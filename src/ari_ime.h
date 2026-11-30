@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kaiyasi
 #ifndef ARI_IME_ARI_IME_H
 #define ARI_IME_ARI_IME_H

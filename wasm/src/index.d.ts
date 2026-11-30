@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LicenseRef-KYL-Open-1.0
+// SPDX-License-Identifier: GPL-3.0-only
 
 export type KeyboardLayout =
   | "Default"

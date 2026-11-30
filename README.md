@@ -672,4 +672,4 @@ export ARI_IME_USER_DATA_DIR=/tmp/ari-ime-dev-userdata
 
 ## License
 
-KYL Open License 1.0. Commercial and noncommercial use are permitted. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).
+GPL-3.0-only. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).

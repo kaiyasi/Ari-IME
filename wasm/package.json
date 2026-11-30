@@ -25,5 +25,5 @@
     "build:wasm": "bash ./build-wasm.sh"
   },
   "sideEffects": false,
-  "license": "SEE LICENSE IN LICENSE"
+  "license": "GPL-3.0-only"
 }
