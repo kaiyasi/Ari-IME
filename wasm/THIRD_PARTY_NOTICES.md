@@ -8,3 +8,11 @@ License, version 2.1 or later. Its source and license are available at:
 
 The Emscripten compatibility patch used to rebuild that dependency is included
 in `patches/libchewing-0.8.5-emscripten.patch` in the repository source tree.
+
+## Existing prebuilt Ari artifacts
+
+The checked-in `dist/` artifacts were built before the KYL transition. Their
+Ari portions retain GPL-3.0-or-later; a copy is included in
+`licenses/GPL-3.0.txt`. The current first-party source is offered under
+GPL-3.0-only in `LICENSE`. This does not change the licenses of
+libchewing, its dictionary data, or other third-party runtime components.

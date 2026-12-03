@@ -673,4 +673,4 @@ export ARI_IME_USER_DATA_DIR=/tmp/ari-ime-dev-userdata
 
 ## License
 
-GPL-3.0-or-later. See [LICENSE](LICENSE).
+GPL-3.0-only. See [LICENSE](LICENSE) and [LICENSING.md](LICENSING.md).

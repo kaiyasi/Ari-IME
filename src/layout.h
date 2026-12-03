@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: GPL-3.0-or-later
+// SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Kaiyasi
 #ifndef ARI_IME_LAYOUT_H
 #define ARI_IME_LAYOUT_H

@@ -64,7 +64,7 @@ stdenv.mkDerivation {
     '';
     homepage = "https://github.com/kaiyasi/Ari-IME";
     changelog = "https://github.com/kaiyasi/Ari-IME/blob/main/CHANGELOG.md";
-    license = lib.licenses.gpl3Plus;
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
   };
 }
