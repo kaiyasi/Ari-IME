@@ -4,7 +4,7 @@ Current first-party Ari IME source is licensed under GPL-3.0-only; see
 [LICENSE](LICENSE). Commercial use is permitted subject to the license terms.
 
 Earlier releases and previously distributed versions retain the rights granted
-under their applicable licenses, including GPL-3.0-or-later and KYL licenses.
+under the terms provided with those versions.
 The Ari portions of WebAssembly builds from 2.9.0 are GPL-3.0-only. Older
 WebAssembly releases retain their original terms. See [WASM notices](wasm/THIRD_PARTY_NOTICES.md).
 
