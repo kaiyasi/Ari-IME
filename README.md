@@ -55,10 +55,10 @@ phrasing and per-user learning.
   `Ctrl+Z` restores recent candidate choices until text is otherwise edited;
   `Shift+Delete` forgets the highlighted personal candidate without removing
   the same word from the built-in dictionary.
-- **Committed-text reconversion** — select a short all-Chinese range that has
+- **Committed-text reconversion** — select a short range containing Chinese that has
   already been sent to the application and press `Ctrl+Alt+R` to reopen Ari's
-  native candidate editor. The original text stays available, so a phrase can
-  be corrected without deleting and retyping it. This uses Fcitx5's native
+  native candidate editor. English, numbers, and symbols stay in place while
+  you edit the Chinese text. This uses Fcitx5's native
   surrounding-text capability, does nothing in unsupported or sensitive fields,
   and can be cleared or rebound through the `ReconversionKey` addon setting.
 - **Safe mixed-text editing** — pasted common multi-codepoint Emoji (including
@@ -140,7 +140,7 @@ Emscripten build inputs, browser demo and native/API smoke tests.
 | letters / digits | 注音 keys in the selected keyboard layout, or literal English |
 | layout tone keys, space (一聲) | complete the pending syllable |
 | ↓ / ← / → | open candidate re-selection over the pre-edit |
-| Ctrl+Alt+R | reopen a selected short Chinese range for candidate correction (configurable) |
+| Ctrl+Alt+R | reopen a short selection containing Chinese for candidate correction (configurable) |
 | ↑ | open/reinterpret the current pre-edit cell, or show a literal key's Bopomofo symbol (configurable) |
 | Tab / Shift+Tab (in candidates) | move candidate highlight forward / backward |
 | Home / End | jump to the beginning / end of the pre-edit |
@@ -425,7 +425,7 @@ Settings module does not render tooltips yet).
 | Left/Right in the candidate window | Move to the next character | What ←/→ do while candidates are open. **Move to the next character** walks to the neighbouring character's candidates; **Turn candidate pages** pages through the focused character's list, cycling at both ends like libchewing's own window. Whichever you don't pick stays reachable: PageUp/PageDown always page (stopping at the ends), and Esc returns to the caret where ←/→ always move. |
 | Up arrow on a literal character | Merge into a Chinese character | What ↑ does to a literal English or punctuation character. **Merge into a Chinese character** folds it together with the next few when they form a complete syllable (`catsu3` → `cat` + 你). **Show its Bopomofo symbol** replaces just that one key with the symbol it stands for (`1` → `ㄅ`) as ordinary text, the way ASUS's mixed input does — the symbol is a finished character, so the next key you type follows it. |
 | Caret after picking a candidate | Stay after the corrected text | Where the caret goes once a candidate is chosen. **Stay after the corrected text** keeps editing at the correction; **Jump to the end** returns to appending at the tail. |
-| Reconversion shortcut | Control+Alt+R | Re-opens a short selected Chinese range for candidate correction. Clear it to reserve no shortcut. |
+| Reconversion shortcut | Control+Alt+R | Re-opens a short selection containing Chinese for candidate correction. Clear it to reserve no shortcut. |
 | Learn accepted choices locally | on | Adapts the personal dictionary to the Chinese you accept. Sensitive fields never learn regardless of this setting. |
 | Show composition status | off | Shows `中 · 大千 · 半形標點`-style status in the auxiliary line while composing. |
 | Show pending Bopomofo | off | Shows the symbols of the pending syllable near the cursor while typing. |

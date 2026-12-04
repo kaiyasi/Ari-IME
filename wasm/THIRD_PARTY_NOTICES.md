@@ -9,10 +9,12 @@ License, version 2.1 or later. Its source and license are available at:
 The Emscripten compatibility patch used to rebuild that dependency is included
 in `patches/libchewing-0.8.5-emscripten.patch` in the repository source tree.
 
-## Existing prebuilt Ari artifacts
+## Ari and context model
 
-The checked-in `dist/` artifacts were built before the KYL transition. Their
-Ari portions retain GPL-3.0-or-later; a copy is included in
-`licenses/GPL-3.0.txt`. The current first-party source is offered under
-GPL-3.0-only in `LICENSE`. This does not change the licenses of
-libchewing, its dictionary data, or other third-party runtime components.
+Ari's portions of the 2.9.0 build are distributed under GPL-3.0-only.
+The [Ari IME 2.9.0 source](https://github.com/kaiyasi/Ari-IME/tree/v2.9.0)
+includes the build scripts and the libchewing compatibility patch.
+Earlier Ari WebAssembly releases retain their original license terms.
+
+The runtime package includes separate CC BY-SA 4.0 character model data.
+See the included [model attribution](licenses/context-model.md).

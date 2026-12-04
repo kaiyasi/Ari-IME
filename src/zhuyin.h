@@ -112,6 +112,9 @@ public:
     // composition. This records Ari's preference without confusing it with
     // libchewing's broad learned-frequency dictionary.
     bool rememberPreferredPhrase(const std::string &phrase);
+    bool prefersPhrase(const std::string &phrase) const;
+    bool rememberLiteral(const std::string &text);
+    bool prefersLiteral(const std::string &text) const;
     // Apply explicit/imported preferences when an older libchewing build does
     // not rank user phrases ahead of its built-in dictionary. This is a no-op
     // on libchewing >= 0.10, which handles that precedence natively.

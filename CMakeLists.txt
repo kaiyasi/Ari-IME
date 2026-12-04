@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ari-ime VERSION 2.8.1 LANGUAGES CXX)
+project(ari-ime VERSION 2.9.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -172,6 +172,10 @@ install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/data/ari-ime.svg"
     DESTINATION "${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps"
 )
 
+install(FILES data/context-model.bin data/context-model.md
+    DESTINATION "${CMAKE_INSTALL_DATADIR}/fcitx5/ari-ime"
+)
+
 # Explicit post-install helpers. They are commands, not package hooks: users
 # can opt into adding Ari to their Fcitx5 profile, and can reset Ari-owned
 # learning data without needing a source checkout.
@@ -238,6 +242,8 @@ if(BUILD_TESTING)
         src/zhuyin.cpp
     )
     target_include_directories(test_buffer PRIVATE src)
+    target_compile_definitions(test_buffer PRIVATE
+        ARI_IME_CONTEXT_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/context-model.bin")
     target_link_libraries(test_buffer
         PRIVATE
             Fcitx5::Utils
@@ -277,6 +283,8 @@ if(BUILD_TESTING)
             src/zhuyin.cpp
         )
         target_include_directories(test_user_data PRIVATE src)
+        target_compile_definitions(test_user_data PRIVATE
+            ARI_IME_CONTEXT_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/context-model.bin")
         target_link_libraries(test_user_data
             PRIVATE
                 Fcitx5::Utils
@@ -327,6 +335,8 @@ if(ARI_IME_ENABLE_FUZZING AND EXISTS
         src/zhuyin.cpp
     )
     target_include_directories(fuzz_buffer PRIVATE src test)
+    target_compile_definitions(fuzz_buffer PRIVATE
+        ARI_IME_CONTEXT_MODEL_PATH="${CMAKE_CURRENT_SOURCE_DIR}/data/context-model.bin")
     target_link_libraries(fuzz_buffer
         PRIVATE
             Fcitx5::Utils

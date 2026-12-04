@@ -287,11 +287,12 @@ bool AriImeEngine::beginReconversion(fcitx::InputContext *ic,
                                       AriImeState &state) {
     if (state.reconversionActive || state.buffer.isForcedEnglish() ||
         !state.buffer.preeditText().empty() ||
-        !ic->capabilityFlags().test(fcitx::CapabilityFlag::SurroundingText) ||
-        ic->capabilityFlags().test(fcitx::CapabilityFlag::PasswordOrSensitive)) {
+        ic->capabilityFlags().testAny(fcitx::CapabilityFlag::PasswordOrSensitive)) {
         return false;
     }
 
+    // Some Fcitx clients publish a valid selection without advertising the
+    // surrounding-text capability bit. Check the selection itself.
     const auto &surrounding = ic->surroundingText();
     if (!surrounding.isValid() || surrounding.anchor() == surrounding.cursor()) {
         return false;
@@ -351,15 +352,28 @@ void AriImeEngine::applyResult(fcitx::InputContext *ic, Buffer &buffer,
 
 void AriImeEngine::keyEvent(const fcitx::InputMethodEntry &,
                              fcitx::KeyEvent &keyEvent) {
-    if (keyEvent.isRelease()) {
-        return;
-    }
-
     auto *ic = keyEvent.inputContext();
     auto *state = ic->propertyFor(&factory_);
+
+    // A modifier-only toggle (default Shift_R) fires on release, and only when
+    // no other key was pressed while it was held. Toggling on press would flip
+    // to pure English whenever right Shift is used to type a capital letter.
+    if (keyEvent.isRelease()) {
+        if (state->forcedEnglishTogglePending &&
+            keyEvent.key().isModifier() &&
+            keyEvent.key().normalize().checkKeyList(
+                *config_.forcedEnglishToggle)) {
+            state->forcedEnglishTogglePending = false;
+            KeyResult result = state->buffer.toggleForcedEnglish();
+            applyResult(ic, state->buffer, result);
+            keyEvent.filterAndAccept();
+        }
+        return;
+    }
+    state->forcedEnglishTogglePending = false;
     state->buffer.setLearningAllowed(
         *config_.autoLearn &&
-        !ic->capabilityFlags().test(fcitx::CapabilityFlag::PasswordOrSensitive));
+        !ic->capabilityFlags().testAny(fcitx::CapabilityFlag::PasswordOrSensitive));
 
     // If the 注音 engine failed to initialise, warn once. Typing still works via
     // the buffer's plain-English degrade path, so we do not swallow the event.
@@ -426,13 +440,17 @@ void AriImeEngine::keyEvent(const fcitx::InputMethodEntry &,
     // global trigger.
     if (!config_.forcedEnglishToggle->empty() &&
         k.normalize().checkKeyList(*config_.forcedEnglishToggle)) {
+        if (k.isModifier()) {
+            state->forcedEnglishTogglePending = true;
+            return;
+        }
         KeyResult result = state->buffer.toggleForcedEnglish();
         applyResult(ic, state->buffer, result);
         keyEvent.filterAndAccept();
         return;
     }
 
-    // Reopen a selected, short Chinese range for ordinary Ari candidate
+    // Reopen a short selection containing Chinese for ordinary Ari candidate
     // editing. If the client does not expose a safe surrounding selection, the
     // shortcut is left untouched for the application.
     if (!config_.reconversionKey->empty() &&
@@ -453,19 +471,17 @@ void AriImeEngine::keyEvent(const fcitx::InputMethodEntry &,
         }
     }
 
-    KeyResult result = state->buffer.handleKey(keyEvent.key());
-
-    if (state->reconversionActive && k.sym() == FcitxKey_Escape &&
-        result.handled) {
+    if (state->reconversionActive && k.sym() == FcitxKey_Escape) {
         state->buffer.reset();
+        updateUI(ic, state->buffer);
         ic->commitString(state->reconversionText);
         state->reconversionActive = false;
         state->reconversionText.clear();
-        updateUI(ic, state->buffer);
         keyEvent.filterAndAccept();
         return;
     }
 
+    KeyResult result = state->buffer.handleKey(keyEvent.key());
     applyResult(ic, state->buffer, result);
     if (state->reconversionActive && result.hasCommit) {
         state->reconversionActive = false;

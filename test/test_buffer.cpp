@@ -385,6 +385,16 @@ void test_input_error_correction() {
     check_eq(invalidPrefix.preedit(), "測試",
              "invalid leading key is trimmed when the suffix converts");
 
+    Sim adjacent;
+    adjacent.type("hjk4");
+    check_eq(adjacent.preedit(), "hjk4",
+             "a neighboring key is retained without phrase evidence");
+    adjacent.type("g4");
+    check_eq(adjacent.preedit(), "測試",
+             "two-syllable phrase recovers an interior neighboring key");
+    adjacent.key(FcitxKey_Return);
+    check_eq(adjacent.committed, "測試", "the repaired phrase commits");
+
     Sim duplicateFinal;
     duplicateFinal.type("hkk4");
     const std::string duplicateFinalExpected =
@@ -1116,9 +1126,40 @@ void test_reconversion_core() {
              "reconversion preserves repeated target characters");
 
     Sim mixed;
-    check(!mixed.b.beginReconversion("測試!").handled,
-          "reconversion rejects mixed text it cannot reverse safely");
-    check_eq(mixed.preedit(), "", "reconversion rejection leaves buffer empty");
+    check(mixed.b.beginReconversion("ID 測試! 😀").handled,
+          "mixed reconversion opens candidates after the literal prefix");
+    check_eq(mixed.preedit(), "ID 測試! 😀", "mixed reconversion preserves all graphemes");
+    int mixedAlternative = find_visible_candidate(mixed.cand(), "策士");
+    while (mixedAlternative < 0 &&
+           mixed.b.candidatePage() < mixed.b.candidatePageCount()) {
+        mixed.key(FcitxKey_Page_Down);
+        mixedAlternative = find_visible_candidate(mixed.cand(), "策士");
+    }
+    check(mixedAlternative >= 0, "mixed selection exposes the Chinese phrase candidate");
+    if (mixedAlternative >= 0) {
+        mixed.b.selectCandidate(mixedAlternative);
+        mixed.key(FcitxKey_Return);
+        check_eq(mixed.committed, "ID 策士! 😀",
+                 "mixed correction changes only the Chinese phrase");
+    }
+
+    test::TempConfigHome recentConfig("ari-reconversion-keys", false);
+    Sim recent;
+    recent.type("816");
+    const auto converted = recent.preedit();
+    recent.key(FcitxKey_Return);
+    check(recent.b.beginReconversion(converted).handled,
+          "the last commit can be reopened");
+    recent.key(FcitxKey_Up);
+    recent.key(FcitxKey_Return);
+    check_eq(recent.preedit(), "816", "reconversion restores exact typed order");
+
+    Sim unsupported;
+    check(!unsupported.b.beginReconversion("README.md").handled,
+          "pure literal text stays in the application");
+    check(!unsupported.b.beginReconversion("測試\nOK").handled,
+          "multiline selections stay in the application");
+    check_eq(unsupported.preedit(), "", "reconversion rejection leaves buffer empty");
 
     std::string longText;
     for (int i = 0; i < ari_ime::kMaxCompositionChars + 1; ++i) {
@@ -1608,6 +1649,135 @@ void test_up_navigates_not_revert() {
     s.key(FcitxKey_Down); // hl1
     s.key(FcitxKey_Up);   // back to hl0 — must NOT revert to english
     check_eq(s.preedit(), "我", "Up navigates candidates, no revert");
+}
+
+void test_contextual_default_ranking() {
+    test::TempConfigHome config("ari-ime-context-default", false);
+    Sim adverb;
+    adverb.type("cp3t;6tj ");
+    const auto incomplete = adverb.preedit();
+    adverb.type("vu04");
+    check_eq(adverb.preedit(), "很常出現", "complete verb reranks the homophone");
+    const auto preview = adverb.b.previewCandidates();
+    check(!preview.empty() && preview.front() == "很常出現",
+          "typing preview displays the same first choice");
+    adverb.key(FcitxKey_BackSpace);
+    check_eq(adverb.preedit(), incomplete, "deleting context reverts the reranking");
+    adverb.type("vu04");
+    adverb.key(FcitxKey_Left);
+    adverb.key(FcitxKey_Left);
+    adverb.key(FcitxKey_Left);
+    adverb.key(FcitxKey_Down);
+    const auto candidates = adverb.cand();
+    check(!candidates.empty() && candidates.front() == "常",
+          "selection ranks the contextual homophone first");
+    const int alternative = find_visible_candidate(candidates, "長");
+    check(alternative >= 0, "original homophone stays selectable");
+    if (alternative >= 0) {
+        adverb.b.selectCandidate(alternative);
+        adverb.key(FcitxKey_Return);
+        check_eq(adverb.committed, "很長出現", "manual choice overrides reranking");
+    }
+
+    Sim duration;
+    duration.b.setLearningAllowed(true);
+    duration.type("cp3t;6tj vu04");
+    duration.key(FcitxKey_Return);
+    check_eq(duration.committed, "很常出現", "contextual first choice commits");
+    duration.committed.clear();
+    duration.type("cp3t;6u 2j04g6ru0 ");
+    duration.key(FcitxKey_Return);
+    check_eq(duration.committed, "很長一段時間", "length expression keeps 長");
+
+    Sim anotherVerb;
+    anotherVerb.type("cp3t;6z8 g/ ");
+    check_eq(anotherVerb.preedit(), "很常發生", "frequency reading works with another verb");
+
+    Sim reporting;
+    reporting.type("z03u/4jp4wu6");
+    check_eq(reporting.preedit(), "反映問題", "the context distinguishes 映 from 應");
+    reporting.key(FcitxKey_Return);
+    check_eq(reporting.committed, "反映問題", "the second homophone pair commits consistently");
+
+    Sim retry;
+    retry.type("fu/3y94g4u h4");
+    check_eq(retry.preedit(), "請再試一次", "the context preserves a correct native phrase");
+}
+
+void test_contextual_homophone_correction() {
+    test::TempConfigHome config("ari-ime-context-correction", false);
+    const std::string keys = "cp3t;6tj vu04"; // 很常出現, default layout
+    Sim correction;
+    correction.b.setLearningAllowed(true);
+    correction.type(keys);
+    correction.key(FcitxKey_Left);
+    correction.key(FcitxKey_Left);
+    correction.key(FcitxKey_Left);
+    correction.key(FcitxKey_Down);
+    const int index = find_visible_candidate(correction.cand(), "常");
+    check(index >= 0, "常 is available in the contextual candidates");
+    if (index < 0) {
+        return;
+    }
+    correction.b.selectCandidate(index);
+    correction.key(FcitxKey_Return);
+    check_eq(correction.committed, "很常出現", "explicit homophone correction commits");
+    correction.type(keys);
+    check_eq(correction.preedit(), "很常出現", "contextual homophone learning reorders next input");
+
+    Sim fresh;
+    fresh.b.setLearningAllowed(true);
+    fresh.type(keys);
+    check_eq(fresh.preedit(), "很常出現", "contextual correction survives a new input context");
+}
+
+void test_learned_literal_identifier() {
+    test::TempConfigHome config("ari-ime-literal-learning", false);
+
+    const std::string homophone =
+        direct_conversion(ari_ime::KeyboardLayout::Default, "e03");
+    check(!homophone.empty(), "ambiguous identifier suffix has a Chinese result");
+    const std::string misconverted = "cod" + homophone + "15";
+    Sim correction;
+    correction.b.setLearningAllowed(true);
+    correction.type("code0315");
+    check_eq(correction.preedit(), misconverted, "identifier initially converts");
+    correction.key(FcitxKey_Return);
+    check_eq(correction.committed, misconverted, "identifier was already committed");
+    check(correction.b.beginReconversion(correction.committed).handled,
+          "the mixed identifier can be reopened after commit");
+    correction.key(FcitxKey_Up);
+    correction.key(FcitxKey_Return);
+    check_eq(correction.preedit(), "code0315", "raw-key choice restores identifier");
+    check_eq(correction.press(FcitxKey_Return).commitText, "code0315",
+             "restored identifier commits");
+
+    Sim subsequent;
+    subsequent.b.setLearningAllowed(true);
+    subsequent.type("code0315");
+    check_eq(subsequent.preedit(), "code0315", "new context remembers identifier");
+    subsequent.key(FcitxKey_Return);
+    check_eq(subsequent.committed, "code0315", "remembered identifier commits");
+
+    Sim adjacent;
+    adjacent.b.setLearningAllowed(true);
+    adjacent.type("code0316");
+    check_eq(adjacent.preedit(), "cod" + homophone + "16", "another identifier keeps normal conversion");
+
+    Sim chinese;
+    chinese.b.setLearningAllowed(true);
+    chinese.type("e03");
+    check_eq(chinese.preedit(), homophone, "standalone syllable keeps normal conversion");
+
+    Sim sensitive;
+    sensitive.b.setLearningAllowed(false);
+    sensitive.type("code0315");
+    check_eq(sensitive.preedit(), misconverted, "disabled learning bypasses preferences");
+
+    std::error_code ec;
+    check(ari_ime::resetUserDictionary(ec), "dictionary reset clears literal preferences");
+    subsequent.type("code0315");
+    check_eq(subsequent.preedit(), misconverted, "dictionary reset restores normal conversion");
 }
 
 void test_revert_entry() {
@@ -3211,6 +3381,9 @@ int main() {
     test_midstring_delete_boundaries();
     test_up_navigates_not_revert();
     test_revert_entry();
+    test_learned_literal_identifier();
+    test_contextual_default_ranking();
+    test_contextual_homophone_correction();
     test_candidate_paging();
     test_up_shows_bopomofo_symbol();
     test_candidate_arrow_key_and_caret_options();

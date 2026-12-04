@@ -6,12 +6,15 @@
 #include <array>
 #include <cctype>
 #include <cstdint>
+#include <iterator>
+#include <memory>
 #include <string>
 #include <string_view>
 
 #include <fcitx-utils/keysym.h>
 
 #include "constants.h"
+#include "context_model.h"
 #include "layout.h"
 #include "unicode.h"
 
@@ -353,6 +356,81 @@ bool syllableConverts(const std::string &canonicalKeys) {
            containsHanCharacter(probe->preedit());
 }
 
+// Standard Bopomofo uses these physical rows on the US keyboard.
+bool adjacentBopomofoKeys(char first, char second) {
+    constexpr std::array<std::string_view, 4> rows{
+        "1234567890-", "qwertyuiop", "asdfghjkl;", "zxcvbnm,./"};
+    for (std::size_t row = 0; row < rows.size(); ++row) {
+        const auto column = rows[row].find(first);
+        if (column == std::string_view::npos) {
+            continue;
+        }
+        const int x = static_cast<int>(column) * 4 + static_cast<int>(row);
+        for (std::size_t other = 0; other < rows.size(); ++other) {
+            const auto next = rows[other].find(second);
+            if (next == std::string_view::npos) {
+                continue;
+            }
+            const int y = static_cast<int>(next) * 4 + static_cast<int>(other);
+            const auto distance = row > other ? row - other : other - row;
+            return distance <= 1 && x != y && std::abs(x - y) <= 4;
+        }
+    }
+    return false;
+}
+
+std::string recoverAdjacentKeyPhrase(std::string_view raw, char finalTone) {
+    if (ari_ime::currentKeyboardLayout() != ari_ime::KeyboardLayout::Default ||
+        raw.size() < 5 || raw.size() > 8) {
+        return {};
+    }
+    const auto firstTone = raw.find_first_of("3467");
+    if (firstTone != 3 || raw.find_first_of("3467", firstTone + 1) != raw.npos) {
+        return {};
+    }
+    const std::string first(raw.substr(0, firstTone));
+    const std::string second(raw.substr(firstTone + 1));
+    auto isLetter = [](char key) { return key >= 'a' && key <= 'z'; };
+    if (!std::all_of(first.begin(), first.end(), isLetter) ||
+        !std::all_of(second.begin(), second.end(), isLetter) ||
+        !ari_ime::isValidSyllable(second, false) ||
+        (ari_ime::isValidSyllable(first, false) &&
+         syllableConverts(ari_ime::canonicalKeys(first) + raw[firstTone])) ||
+        (!adjacentBopomofoKeys(first[1], first[0]) &&
+         !adjacentBopomofoKeys(first[1], first[2]))) {
+        return {};
+    }
+    static Zhuyin *probe = nullptr;
+    static ari_ime::KeyboardLayout layout = ari_ime::KeyboardLayout::Default;
+    auto *ctx = probeForCurrentLayout(probe, layout);
+    std::string match;
+    // Reject ambiguous repairs, including deletions of the endpoints. Only a
+    // dictionary phrase spanning both syllables counts as corroboration.
+    for (std::size_t dropped = 0; dropped < first.size(); ++dropped) {
+        std::string body = first;
+        body.erase(dropped, 1);
+        if (!ari_ime::isValidSyllable(body, false)) {
+            continue;
+        }
+        const std::string reading = ari_ime::canonicalKeys(body) + raw[firstTone] +
+                                    ari_ime::canonicalKeys(second) + finalTone;
+        ctx->feedSequence(reading);
+        const auto intervals = ctx->phraseIntervals();
+        if (ctx->hasBopomofo() || utf8Count(ctx->preedit()) != 2 ||
+            intervals.size() != 1 || intervals.front() != std::pair{0, 2}) {
+            continue;
+        }
+        if (!match.empty() && match != reading) {
+            return {};
+        }
+        if (dropped != 1 && match.empty()) {
+            return {};
+        }
+        match = reading;
+    }
+    return match;
+}
+
 // Whether a bopomofo body (no tone) yields a character under 一聲 (the tone the
 // space key applies). Used to decide if space should convert a pending syllable.
 bool syllableConvertsTone1(const std::string &canonicalBody) {
@@ -586,6 +664,21 @@ bool hasAsciiLetter(const std::string &s) {
     });
 }
 
+bool isAlphanumericIdentifier(const std::string &text) {
+    if (text.size() > 64 || !hasAsciiLetter(text)) {
+        return false;
+    }
+    bool hasDigit = false;
+    for (char key : text) {
+        if (key >= '0' && key <= '9') {
+            hasDigit = true;
+        } else if (!isAsciiLower(key) && !(key >= 'A' && key <= 'Z')) {
+            return false;
+        }
+    }
+    return hasDigit;
+}
+
 bool sameAsciiKey(char a, char b) {
     if (a >= 'A' && a <= 'Z') {
         a = static_cast<char>(a + ('a' - 'A'));
@@ -712,6 +805,7 @@ std::string Buffer::pendingSyllableHint() const {
 }
 
 void Buffer::reset() {
+    recentCommit_.clear();
     token_ = Token::Chinese;
     cells_.clear();
     tail_.clear();
@@ -776,11 +870,13 @@ void Buffer::moveAutoCommit() {
 }
 
 void Buffer::freezeRun() {
-    auto chars = splitUtf8(zhuyin_.preedit());
+    auto chars = splitUtf8(rankedRunText());
+    const auto native = splitUtf8(zhuyin_.preedit());
     for (std::size_t i = 0; i < chars.size(); ++i) {
         std::string reading = i < runReadings_.size() ? runReadings_[i] : "";
         std::string typed = i < runTyped_.size() ? runTyped_[i] : "";
         cells_.push_back({true, chars[i], reading, std::move(typed)});
+        cells_.back().contextuallyRanked = chars[i] != native[i];
     }
     runReadings_.clear();
     runTyped_.clear();
@@ -815,7 +911,171 @@ void Buffer::freezeAll() {
 // Display accessors
 // ---------------------------------------------------------------------------
 
+std::string Buffer::preferredLiteral() const {
+    if (!learningAllowed_ || selecting_ || !tail_.empty() || cells_.empty() ||
+        cells_.front().chinese || !hasAsciiLetter(cells_.front().text)) {
+        return {};
+    }
+    std::string keys;
+    bool converted = !runTyped_.empty();
+    for (const Cell &cell : cells_) {
+        if (cell.locked || (cell.chinese && cell.typed.empty())) {
+            return {};
+        }
+        converted |= cell.chinese;
+        keys += cell.chinese ? cell.typed : cell.text;
+    }
+    if (!converted) {
+        return {};
+    }
+    for (const auto &typed : runTyped_) {
+        keys += typed;
+    }
+    keys += englishBuf_;
+    keys += syl_;
+    return isAlphanumericIdentifier(keys) && zhuyin_.prefersLiteral(keys)
+               ? keys : std::string{};
+}
+
 std::string Buffer::preeditText() const {
+    if (auto literal = preferredLiteral(); !literal.empty()) {
+        return literal;
+    }
+    return compositionText();
+}
+
+std::string Buffer::rankedRunText() const {
+    const auto text = zhuyin_.preedit();
+    if (runReadings_.size() < 3 || selecting_) {
+        return text;
+    }
+    const auto &model = ari_ime::ContextModel::get();
+    if (!model.ready()) {
+        return text;
+    }
+
+    auto chars = splitUtf8(text);
+    if (chars.size() != runReadings_.size()) {
+        return text;
+    }
+    auto modelChar = [](const std::string &ch) -> std::uint16_t {
+        const auto decoded = ari_ime::unicode::decode(ch, 0);
+        if (decoded.valid && decoded.length == ch.size() &&
+            (ari_ime::unicode::inRange(decoded.value, 0x3400, 0x9fff) ||
+             ari_ime::unicode::inRange(decoded.value, 0xf900, 0xfaff))) {
+            return static_cast<std::uint16_t>(decoded.value);
+        }
+        return 0;
+    };
+    std::vector<std::uint16_t> codepoints;
+    codepoints.reserve(chars.size());
+    for (const auto &ch : chars) {
+        codepoints.push_back(modelChar(ch));
+    }
+
+    // Only consider dictionary homophones in the recent window. Re-score
+    // after each accepted edit so a second edit sees the updated context.
+    constexpr std::size_t kWindow = 12;
+    constexpr int kMaxEdits = 2;
+    const auto start = chars.size() > kWindow ? chars.size() - kWindow : 0;
+    std::array<std::size_t, kMaxEdits> edited{};
+    for (int edit = 0; edit < kMaxEdits; ++edit) {
+        int bestGain = 450;
+        std::size_t bestPosition = 0;
+        std::uint16_t bestCodepoint = 0;
+        std::string best;
+        for (std::size_t pos = start; pos < chars.size(); ++pos) {
+            const auto current = codepoints[pos];
+            if (!current || std::find(edited.begin(), edited.begin() + edit, pos)
+                                != edited.begin() + edit) {
+                continue;
+            }
+            // Preserve reduplication already recognized by the dictionary.
+            if ((pos > 0 && chars[pos] == chars[pos - 1] &&
+                 runReadings_[pos] == runReadings_[pos - 1]) ||
+                (pos + 1 < chars.size() && chars[pos] == chars[pos + 1] &&
+                 runReadings_[pos] == runReadings_[pos + 1])) {
+                continue;
+            }
+            const auto baseline = model.around(codepoints, pos);
+            for (const auto &alternative : contextAlternatives(runReadings_[pos])) {
+                const auto replacement = modelChar(alternative);
+                if (!replacement || replacement == current) {
+                    continue;
+                }
+                codepoints[pos] = replacement;
+                const auto score = model.around(codepoints, pos);
+                const int gain = baseline.cost - score.cost;
+                if (score.hasTrigram && gain > bestGain) {
+                    bestGain = gain;
+                    bestPosition = pos;
+                    bestCodepoint = replacement;
+                    best = alternative;
+                }
+            }
+            codepoints[pos] = current;
+        }
+        if (best.empty()) {
+            if (edit == 0) {
+                return text;
+            }
+            break;
+        }
+        // A deliberate full-phrase preference takes precedence.
+        if (edit == 0 && learningAllowed_ && zhuyin_.prefersPhrase(text)) {
+            return text;
+        }
+        edited[edit] = bestPosition;
+        codepoints[bestPosition] = bestCodepoint;
+        chars[bestPosition] = std::move(best);
+    }
+    std::string ranked;
+    for (const auto &ch : chars) {
+        ranked += ch;
+    }
+    return ranked;
+}
+
+const std::vector<std::string> &Buffer::contextAlternatives(
+    const std::string &reading) const {
+    // Cache dictionary alternatives by physical layout and reading. The probe
+    // has auto-learning disabled and never receives committed text.
+    struct Cache {
+        ari_ime::KeyboardLayout layout = ari_ime::KeyboardLayout::Default;
+        std::unordered_map<std::string, std::vector<std::string>> readings;
+        std::unique_ptr<Zhuyin> probe;
+    };
+    static thread_local Cache cache;
+    if (!cache.probe || cache.layout != layout_) {
+        cache.probe = std::make_unique<Zhuyin>();
+        cache.probe->setKeyboardLayout(layout_);
+        cache.probe->setLearningAllowed(false);
+        cache.layout = layout_;
+        cache.readings.clear();
+    }
+    if (const auto found = cache.readings.find(reading); found != cache.readings.end()) {
+        return found->second;
+    }
+    if (cache.readings.size() >= 256) {
+        cache.readings.clear();
+    }
+    auto &result = cache.readings[reading];
+    auto [body, toneOne] = readingBody(reading);
+    cache.probe->feedSequence(body);
+    if (toneOne) {
+        cache.probe->handleSpace();
+    }
+    if (cache.probe->openCandidates()) {
+        const int count = std::min(cache.probe->candidateCount(), 16);
+        for (int i = 0; i < count; ++i) {
+            result.push_back(cache.probe->candidate(i));
+        }
+        cache.probe->closeCandidates();
+    }
+    return result;
+}
+
+std::string Buffer::compositionText() const {
     std::string out;
     for (const Cell &c : cells_) {
         out += c.text;
@@ -824,7 +1084,7 @@ std::string Buffer::preeditText() const {
     // candidates (and the tail is already frozen into cells_), so the cells
     // alone are the full pre-edit. Otherwise append the live typing tail.
     if (!selecting_) {
-        out += zhuyin_.preedit();
+        out += rankedRunText();
         out += englishBuf_;
         out += syl_;
     }
@@ -843,47 +1103,71 @@ KeyResult Buffer::beginReconversion(const std::string &text) {
     }
 
     const auto chars = ari_ime::unicode::splitGraphemes(text);
-    if (chars.empty() ||
-        std::any_of(chars.begin(), chars.end(), [](const std::string &character) {
-            return !containsHanCharacter(character);
-        })) {
-        return {false, false, {}, false};
-    }
-    std::vector<std::string> readings(chars.size());
-    std::size_t missing = 0;
+    std::vector<Cell> selection;
+    selection.reserve(chars.size());
+    std::string missing;
+    std::vector<std::size_t> missingIndices;
+    std::size_t firstChinese = chars.size();
+
+    // Reuse the source keys only if the selection occurs once in the
+    // immediately preceding composition in this input context.
+    const auto matches = [](const Cell &cell, const std::string &character) {
+        return cell.text == character;
+    };
+    const auto recent = std::search(recentCommit_.begin(), recentCommit_.end(),
+                                    chars.begin(), chars.end(), matches);
+    const bool unique = recent != recentCommit_.end() &&
+        std::search(std::next(recent), recentCommit_.end(),
+                    chars.begin(), chars.end(), matches) == recentCommit_.end();
+
     for (std::size_t i = 0; i < chars.size(); ++i) {
-        const auto known = knownReadings_.find(chars[i]);
-        if (known != knownReadings_.end()) {
-            readings[i] = known->second;
-        } else {
-            ++missing;
+        const auto &character = chars[i];
+        if (!containsHanCharacter(character)) {
+            if (character.find_first_of("\r\n") != std::string::npos) {
+                return {};
+            }
+            selection.push_back({false, character, {}});
+            continue;
         }
-    }
-    if (missing > 0) {
-        const auto reverse = zhuyin_.readingsForText(text);
-        for (std::size_t i = 0; i < chars.size(); ++i) {
-            if (readings[i].empty() && i < reverse.size()) {
-                readings[i] = reverse[i];
+
+        firstChinese = std::min(firstChinese, i);
+        Cell cell{true, character, {}};
+        if (unique) {
+            const auto &source = recent[i];
+            cell.reading = source.reading;
+            cell.typed = source.typed;
+        }
+        if (cell.reading.empty()) {
+            const auto known = knownReadings_.find(character);
+            if (known != knownReadings_.end()) {
+                cell.reading = known->second;
+            } else {
+                missing += character;
+                missingIndices.push_back(i);
             }
         }
+        selection.push_back(std::move(cell));
     }
-    if (readings.size() != chars.size() ||
-        std::any_of(readings.begin(), readings.end(),
-                    [](const std::string &reading) { return reading.empty(); })) {
-        return {false, false, {}, false};
+    if (firstChinese == chars.size()) {
+        return {};
+    }
+    if (!missingIndices.empty()) {
+        const auto readings = zhuyin_.readingsForText(missing);
+        if (readings.size() != missingIndices.size() ||
+            std::any_of(readings.begin(), readings.end(),
+                        [](const std::string &reading) { return reading.empty(); })) {
+            return {};
+        }
+        for (std::size_t i = 0; i < readings.size(); ++i) {
+            selection[missingIndices[i]].reading = readings[i];
+        }
     }
 
     reset();
-    cells_.reserve(chars.size());
-    for (std::size_t i = 0; i < chars.size(); ++i) {
-        // The reverse lookup already gives the selected text's readings. Leave
-        // the cells unlocked so libchewing can still expose phrase-level
-        // alternatives instead of treating every character as a hard pick.
-        cells_.push_back({true, chars[i], readings[i]});
-    }
+    cells_ = std::move(selection);
     selecting_ = true;
     candOpen_ = false;
-    caretPos_ = 0;
+    caretPos_ = static_cast<int>(firstChinese);
     return handleSelecting(fcitx::Key(FcitxKey_Down));
 }
 
@@ -914,7 +1198,7 @@ std::vector<std::string> Buffer::previewCandidates() {
         return {};
     }
 
-    const std::string live = zhuyin_.preedit();
+    const std::string live = rankedRunText();
     if (live.empty()) {
         return {};
     }
@@ -1479,6 +1763,10 @@ int Buffer::literalContextBiasAt(int idx) const {
 
 int Buffer::candidateScore(const SelCand &cand) const {
     const int candidateStart = selRunStart_ + cand.startOffset;
+    if (cand.down >= 0 && cells_[candidateStart].contextuallyRanked &&
+        cand.text == cells_[candidateStart].text) {
+        return 1000;
+    }
     const int literalBias = literalContextBiasAt(candidateStart);
     const bool hasChineseLeft =
         candidateStart > 0 && cells_[candidateStart - 1].chinese;
@@ -1668,6 +1956,21 @@ bool Buffer::tryPeelEnglish(char tone, KeyResult &out) {
         }
     }
 
+    if (invalidSequenceLength_ > 0) {
+        const std::string repaired = recoverAdjacentKeyPhrase(buf, tone);
+        if (!repaired.empty()) {
+            const std::string typed = buf + tone;
+            englishBuf_.clear();
+            invalidPrefixLength_ = 0;
+            invalidSequenceLength_ = 0;
+            duplicateKey_ = 0;
+            integrateSyllable(repaired.substr(0, 3), typed.substr(0, 4));
+            integrateSyllable(repaired.substr(3), typed.substr(4));
+            out = {true, false, {}, true};
+            return true;
+        }
+    }
+
     // Prefer the shortest trailing syllable (largest k) that actually forms a
     // character. This leaves a leading punctuation mark literal when the keys
     // after it independently convert ("abc/su3" -> "abc/你"), while keeping
@@ -1830,15 +2133,31 @@ KeyResult Buffer::handleSpace() {
 
 KeyResult Buffer::handleEnter() {
     // The one and only commit point: flush the whole pre-edit to the client.
-    std::string out = preeditText();
+    std::string out = preferredLiteral();
+    const bool keptLiteral = !out.empty();
+    if (!keptLiteral) {
+        out = compositionText();
+    }
     if (out.empty()) {
         return {false, false, {}, false}; // nothing pending: let Enter through
     }
-    mergeTail();      // gather the live tail + parked tail into cells_ for learning
-    if (learningAllowed_) {
-        learnFromCells(); // teach chewing the chosen readings -> characters
+    mergeTail();
+    if (learningAllowed_ && !keptLiteral) {
+        if (isAlphanumericIdentifier(out) && !cells_.empty() &&
+            !cells_.front().restoredRaw && hasAsciiLetter(cells_.front().text) &&
+            std::any_of(cells_.begin(), cells_.end(),
+                        [](const Cell &cell) { return cell.restoredRaw; })) {
+            zhuyin_.rememberLiteral(out);
+        }
+        learnFromCells();
+    }
+    std::vector<Cell> recent;
+    if (learningAllowed_ && !keptLiteral &&
+        cells_.size() <= ari_ime::kMaxCompositionChars) {
+        recent = std::move(cells_);
     }
     reset();
+    recentCommit_ = std::move(recent);
     return {true, true, out, true};
 }
 
@@ -1883,7 +2202,12 @@ void Buffer::learnFromCells() {
 
         // Unchanged output is still useful evidence: one accepted pass gives it
         // a low positive weight instead of treating "not selected" as wrong.
-        learnRange(s, e, 1);
+        // libchewing can learn individual segments from a replay. Avoid
+        // teaching the context-only homophone as a default for its reading.
+        if (std::none_of(cells_.begin() + s, cells_.begin() + i,
+                         [](const Cell &cell) { return cell.contextuallyRanked; })) {
+            learnRange(s, e, 1);
+        }
 
         for (int j = s; j <= e;) {
             if (cells_[j].selectionGroup == 0) {
@@ -2079,7 +2403,7 @@ int Buffer::feedRun(int start, int end, int offset) {
 
 void Buffer::relockRun(int start, int end, bool onlyLocked) {
     for (int j = start; j <= end; ++j) {
-        if (onlyLocked && !cells_[j].locked) {
+        if (onlyLocked && !cells_[j].locked && !cells_[j].contextuallyRanked) {
             continue; // leave un-pinned characters to chewing's phrasing
         }
         int off = j - start;
@@ -2542,6 +2866,7 @@ KeyResult Buffer::pickCandidate(int pageIndex) {
          ++j) {
         cells_[j].locked = true;
         cells_[j].selectionGroup = selectionGroup;
+        cells_[j].contextuallyRanked = false;
     }
     // A completed pick closes the candidate window but keeps caret mode, with the
     // caret on the character right after the text that was just rewritten. The
@@ -2752,8 +3077,9 @@ KeyResult Buffer::revertCellToEnglish() {
     cells_.erase(cells_.begin() + selCursor_);
     int at = selCursor_;
     for (char c : typed) {
-        cells_.insert(cells_.begin() + at,
-                      {false, std::string(1, c), {}});
+        Cell restored{false, std::string(1, c), {}};
+        restored.restoredRaw = true;
+        cells_.insert(cells_.begin() + at, std::move(restored));
         ++at;
     }
     runLoaded_ = false;   // cell layout changed

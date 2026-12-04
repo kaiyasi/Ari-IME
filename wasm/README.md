@@ -82,6 +82,7 @@ or a server of its choice.
 
 ## License
 
-Current first-party source is under [GPL-3.0-only](LICENSE). The checked-in
-`dist/` artifacts retain their earlier licenses; their Ari portions remain
-GPL-3.0-or-later. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Ari's first-party source and its portion of the 2.9.0 runtime are under
+[GPL-3.0-only](LICENSE). The context model is under CC BY-SA 4.0.
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for dependency notices
+and model attribution.

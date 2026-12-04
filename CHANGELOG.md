@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased
+## 2.9.0 - 2026-12-04
+
+- Rank Zhuyin homophones using surrounding text and a local context model.
+- Recover supported phrases when the input contains an extra adjacent key.
+- Learn complete alphanumeric identifiers after explicit raw-key selection
+  and commit.
+- Preserve mixed text and restore recently committed raw keys when reconverting.
+- Toggle pure-English mode on a lone Right Shift tap, allowing Right Shift to
+  type capitals without switching input modes.
 
 ## 2.8.1 - 2026-10-20
 

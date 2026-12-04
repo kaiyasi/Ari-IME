@@ -1,6 +1,6 @@
 {
   "name": "@ari-ime/wasm",
-  "version": "2.8.0",
+  "version": "2.9.0",
   "description": "Headless Ari IME input core compiled to WebAssembly",
   "type": "module",
   "exports": {

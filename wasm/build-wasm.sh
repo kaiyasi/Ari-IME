@@ -31,4 +31,6 @@ cp "$build_dir/ari-ime-wasm.wasm" "$dist_dir/ari-ime-wasm.wasm"
 if [[ -f "$build_dir/ari-ime-wasm.data" ]]; then
     cp "$build_dir/ari-ime-wasm.data" "$dist_dir/ari-ime-wasm.data"
 fi
+mkdir -p "$script_dir/licenses"
+cp "$repo_root/data/context-model.md" "$script_dir/licenses/context-model.md"
 printf 'WASM package artifacts written to %s\n' "$dist_dir"

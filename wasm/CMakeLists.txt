@@ -60,7 +60,8 @@ if(ARI_WASM_BUILD_NATIVE_TEST)
             "wasm/test/native_api.cpp source")
     endif()
     target_compile_definitions(ari-ime-headless
-        PRIVATE ARI_IME_WASM_NATIVE_TEST)
+        PRIVATE ARI_IME_WASM_NATIVE_TEST
+        ARI_IME_CONTEXT_MODEL_PATH="${ARI_SOURCE_ROOT}/data/context-model.bin")
     add_executable(ari-ime-wasm-native-test
         "${CMAKE_CURRENT_LIST_DIR}/api.cpp"
         "${CMAKE_CURRENT_LIST_DIR}/test/native_api.cpp")
@@ -84,6 +85,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
     set_target_properties(ari-ime-wasm PROPERTIES
         OUTPUT_NAME "ari-ime-wasm"
         SUFFIX ".js"
+        LINK_DEPENDS "${ARI_SOURCE_ROOT}/data/context-model.bin"
     )
     target_link_options(ari-ime-wasm PRIVATE
         "-sMODULARIZE=1"
@@ -97,6 +99,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Emscripten")
         # small for that one-time initialization.
         "-sSTACK_SIZE=1048576"
         "-sFILESYSTEM=1"
+        "--preload-file=${ARI_SOURCE_ROOT}/data/context-model.bin@/usr/share/ari-ime/context-model.bin"
         "-sEXPORTED_FUNCTIONS=['_ari_engine_create','_ari_engine_destroy','_ari_engine_state_json','_ari_engine_handle_key_json','_ari_engine_select_candidate_json','_ari_engine_paste_utf8_json','_ari_engine_reconvert_utf8_json','_ari_engine_reset_json','_ari_engine_set_learning_allowed','_ari_engine_set_keyboard_layout','_ari_engine_set_full_width_punctuation','_ari_engine_set_punctuation_shortcut','_ari_engine_set_space_candidate_mode','_malloc','_free']"
         "-sEXPORTED_RUNTIME_METHODS=['UTF8ToString','lengthBytesUTF8','stringToUTF8','FS']"
     )

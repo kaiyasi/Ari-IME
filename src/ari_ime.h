@@ -167,6 +167,9 @@ public:
     // Set once we have warned the user that the 注音 engine failed to load, so
     // the transient hint is not shown on every keystroke.
     bool engineErrorNotified = false;
+    // A modifier-only forced-English toggle was pressed alone; toggle on its
+    // release unless another key arrives first.
+    bool forcedEnglishTogglePending = false;
     // The selected text is deleted from the client while reconversion is
     // active. Escape/focus reset restores it instead of losing user text.
     bool reconversionActive = false;

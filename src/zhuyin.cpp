@@ -105,6 +105,17 @@ bool writePreferredPhrases(
         if (!out) {
             return false;
         }
+#ifndef ARI_IME_WASM
+        std::filesystem::permissions(
+            temporary, std::filesystem::perms::owner_read |
+                           std::filesystem::perms::owner_write,
+            ec);
+        if (ec) {
+            std::error_code cleanupEc;
+            std::filesystem::remove(temporary, cleanupEc);
+            return false;
+        }
+#endif
         out << kPreferenceHeader << '\n';
         for (const auto &phrase : ordered) {
             out << phrase << '\n';
@@ -633,6 +644,23 @@ bool Zhuyin::rememberPreferredPhrase(const std::string &phrase) {
     userPhraseCacheLoaded_ = true;
     userPhraseMappings_.insert(phrase);
     return true;
+}
+
+bool Zhuyin::rememberLiteral(const std::string &text) {
+    PhraseSet updated;
+    return learningAllowed_ &&
+           updatePreferredPhrases(
+               [&](PhraseSet &values) { values.insert("literal:" + text); },
+               updated);
+}
+
+bool Zhuyin::prefersLiteral(const std::string &text) const {
+    return prefersPhrase("literal:" + text);
+}
+
+bool Zhuyin::prefersPhrase(const std::string &phrase) const {
+    PhraseSet values;
+    return readPreferredPhrases(values) && values.contains(phrase);
 }
 
 bool Zhuyin::loadUserPhraseCache() {

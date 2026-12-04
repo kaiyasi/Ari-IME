@@ -76,9 +76,8 @@ public:
     // cells and leaves the caret right after them, so editing continues there.
     void pasteAtCaret(const std::string &text);
 
-    // Start candidate editing for an already-committed, short all-Chinese
-    // selection. Returns false without changing the buffer when reverse lookup
-    // cannot produce a reading for every grapheme.
+    // Reopen a short committed selection at its first Chinese character.
+    // Literal graphemes remain editable cells around the Chinese runs.
     KeyResult beginReconversion(const std::string &text);
 
     std::string preeditText() const;
@@ -168,6 +167,9 @@ public:
     void setLearningAllowed(bool allowed) {
         learningAllowed_ = allowed && ari_ime::autoLearnEnabled();
         zhuyin_.setLearningAllowed(learningAllowed_);
+        if (!learningAllowed_) {
+            recentCommit_.clear();
+        }
     }
 
     // Forced pure-English mode; lets the engine show the current 中/英 mode hint.
@@ -197,6 +199,8 @@ private:
                              // survives later picks elsewhere in the run.
         int selectionGroup = 0; // non-zero cells were picked together as one
                                 // explicit word/phrase learning event.
+        bool restoredRaw = false; // explicitly restored through the candidate list
+        bool contextuallyRanked = false;
     };
 
     struct SelectionUndo {
@@ -225,6 +229,10 @@ private:
     bool tryPeelEnglishTone1(KeyResult &out);
     KeyResult handleSpace();
     KeyResult handleEnter();
+    std::string preferredLiteral() const;
+    std::string compositionText() const;
+    std::string rankedRunText() const;
+    const std::vector<std::string> &contextAlternatives(const std::string &reading) const;
     KeyResult handleBackspace();
     KeyResult handleDelete();
     // On commit, learn every accepted Chinese run once, then give explicitly
@@ -357,7 +365,7 @@ private:
         ari_ime::CaretAfterPick::NextCharacter;
     ari_ime::LiteralKeyReinterpret literalKeyReinterpret_ =
         ari_ime::LiteralKeyReinterpret::Syllable;
-    bool learningAllowed_ = true;
+    bool learningAllowed_ = ari_ime::autoLearnEnabled();
     ari_ime::KeyboardLayout layout_ = ari_ime::KeyboardLayout::Default;
     Token token_ = Token::Chinese;
     std::vector<Cell> cells_;             // finalized pre-edit, before the live tail
@@ -396,6 +404,7 @@ private:
     // so eviction is FIFO rather than an arbitrary unordered_map element.
     std::unordered_map<std::string, std::string> knownReadings_;
     std::deque<std::string> knownReadingsOrder_;
+    std::vector<Cell> recentCommit_; // latest short commit in this context only
     Zhuyin zhuyin_;                      // live Chinese run; scratch while selecting
 };
 

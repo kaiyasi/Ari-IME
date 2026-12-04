@@ -88,6 +88,12 @@ below):
 | Qt6 `QLineEdit` preedit/commit harness | X11 | Passed |
 | VS Code Electron editor preedit/commit smoke | X11 | Passed |
 
+In an isolated Qt6 `QLineEdit` under Xvfb with Fcitx5 5.1.23, reopening
+`cod敢15` between surrounding characters, choosing raw keys, and committing
+produced `code0315` with the caret immediately after the replacement.
+Canceling a separate mixed selection restored the original text and caret.
+The GTK3 `GtkEntry` check left the selection untouched.
+
 If a release is tested on a different desktop session, rerun the matrix above
 and record any application-specific behavior before publishing it.
 
@@ -101,7 +107,7 @@ and record any application-specific behavior before publishing it.
 | Tone-one result decision | On the default layout, type `a` then Space, `b` then Space, `u` then Space, and an out-of-order body such as `ia` then Space in fresh preedits | `a ` and `b ` stay literal; `u` + Space and valid Han-producing bodies such as `ia` become Chinese, based on actual conversion output rather than a key or word list |
 | URL/version literal | Type `https://ari-ime.test/v1.1.0`, press Enter | Version digits and dots stay literal |
 | Acronym + Chinese | Type `HTTPsu3`, press Enter | Preedit and commit are `HTTP你` |
-| Forced English | Press the configured toggle (default Right Shift), type `su3`, press Enter | Mode hint shows English; commit is `su3`; mode remains English |
+| Forced English | Tap the configured toggle alone (default Right Shift), type `su3`, press Enter | Mode hint shows English; commit is `su3`; mode remains English |
 | Literal-English commit | Type `test`, press Enter once, then press Enter again | The application receives `test` once; the second Enter reaches the application without duplicating the text |
 
 ## Candidate Window
@@ -123,7 +129,9 @@ and record any application-specific behavior before publishing it.
 | Committed-text reconversion | Commit `測試`, select the two Chinese characters in the application, press `Ctrl+Alt+R` | The selected text is replaced by an Ari preedit; native candidates include `測試` and a phrase alternative such as `策士` |
 | Reconversion correction | While reconversion is active, choose a phrase candidate and press Enter | The original selected range is replaced by the chosen phrase; no extra Ari window is required |
 | Reconversion cancel | Start reconversion, press Esc or change focus before committing | The original selected text is restored; no selected text is lost |
-| Reconversion safety | Select text containing English, punctuation, more than 32 Chinese characters, or a password field | `Ctrl+Alt+R` is passed through and the application text remains unchanged |
+| Mixed-text reconversion | Commit `ID 測試!`, select the mixed range, reopen it, choose `策士` and press Enter | The app receives `ID 策士!` in the same range, with the caret after the replacement and adjacent text intact |
+| Reconversion raw keys | Commit a misconverted identifier, select its mixed segment, reopen it, and choose the raw-key candidate | The original keystrokes for the misconverted character return in typed order |
+| Reconversion safety | Select only literal characters, a multiline range, text over the 32-grapheme limit, or text in a password field | `Ctrl+Alt+R` is passed through and the application text remains unchanged |
 
 ## Caret Editing
 
